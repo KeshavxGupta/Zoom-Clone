@@ -77,9 +77,12 @@ async function acquireMedia(
   }
   if (wantAudio || wantVideo) {
     try {
+      const videoConstraint: boolean | MediaTrackConstraints = wantVideo
+        ? { width: { ideal: 480 }, height: { ideal: 360 }, frameRate: { ideal: 15, max: 20 } }
+        : false;
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: wantAudio,
-        video: wantVideo,
+        video: videoConstraint,
       });
       return {
         stream,
