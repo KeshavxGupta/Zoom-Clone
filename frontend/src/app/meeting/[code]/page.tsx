@@ -8,6 +8,7 @@ import {
   Mic,
   MicOff,
   Shield,
+  SwitchCamera,
   Video,
   VideoOff,
 } from "lucide-react";
@@ -70,7 +71,8 @@ interface FloatingReaction {
 
 async function acquireMedia(
   wantAudio: boolean,
-  wantVideo: boolean
+  wantVideo: boolean,
+  facingMode: "user" | "environment" = "user"
 ): Promise<{ stream: MediaStream | null; hasAudio: boolean; hasVideo: boolean }> {
   if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
     return { stream: null, hasAudio: false, hasVideo: false };
@@ -78,7 +80,12 @@ async function acquireMedia(
   if (wantAudio || wantVideo) {
     try {
       const videoConstraint: boolean | MediaTrackConstraints = wantVideo
-        ? { width: { ideal: 480 }, height: { ideal: 360 }, frameRate: { ideal: 15, max: 20 } }
+        ? {
+            facingMode,
+            width: { ideal: 480 },
+            height: { ideal: 360 },
+            frameRate: { ideal: 15, max: 20 },
+          }
         : false;
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: wantAudio,
@@ -125,6 +132,7 @@ function MeetingRoomInner() {
   const [displayName, setDisplayName] = useState(paramName || "");
   const [isMuted, setIsMuted] = useState(paramMuted);
   const [isVideoOn, setIsVideoOn] = useState(paramVideo);
+  const [facingMode, setFacingMode] = useState<"user" | "environment">("user");
   const [isScreenSharing, setIsScreenSharing] = useState(false);
 
   const [isHost, setIsHost] = useState(false);
@@ -582,6 +590,39 @@ function MeetingRoomInner() {
     sendWs({ type: "media_state", is_video_on: nextVideo });
   };
 
+  const handleFlipCamera = async () => {
+    const nextMode = facingMode === "user" ? "environment" : "user";
+    try {
+      const oldTracks = localStreamRef.current?.getVideoTracks() || [];
+      oldTracks.forEach((t) => t.stop());
+
+      const newStream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: nextMode,
+          width: { ideal: 480 },
+          height: { ideal: 360 },
+          frameRate: { ideal: 15, max: 20 },
+        },
+      });
+      const newTrack = newStream.getVideoTracks()[0];
+      if (!newTrack) return;
+      newTrack.enabled = isVideoOn;
+
+      const audioTracks = localStreamRef.current?.getAudioTracks() || [];
+      const combined = new MediaStream([...audioTracks, newTrack]);
+      localStreamRef.current = combined;
+      setLocalStream(combined);
+      setFacingMode(nextMode);
+
+      Object.values(pcsRef.current).forEach((pc) => {
+        const sender = pc.getSenders().find((s) => s.track?.kind === "video");
+        if (sender) sender.replaceTrack(newTrack).catch(() => {});
+      });
+    } catch {
+      showBanner("Unable to switch camera on this device.");
+    }
+  };
+
   const stopScreenShare = useCallback(() => {
     screenStreamRef.current?.getTracks().forEach((t) => t.stop());
     screenStreamRef.current = null;
@@ -963,6 +1004,18 @@ function MeetingRoomInner() {
                 {effectiveName}
               </span>
             </div>
+          )}
+
+          {/* Mobile Front/Back Camera Switch */}
+          {isVideoOn && !isScreenSharing && (
+            <button
+              type="button"
+              onClick={handleFlipCamera}
+              title="Switch camera"
+              className="sm:hidden absolute bottom-4 left-4 z-20 flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-black/60 text-white backdrop-blur-sm active:scale-95 transition"
+            >
+              <SwitchCamera className="h-5 w-5" />
+            </button>
           )}
 
           {/* Solo Host Invite Pill */}
