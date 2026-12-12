@@ -1,0 +1,76 @@
+@import "tailwindcss";
+
+:root {
+  --background: #f7f9fa;
+  --foreground: #17191d;
+  --zoom-blue: #0b5cff;
+  --zoom-orange: #ff742e;
+  --zoom-dark: #1a1a1a;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+/* Zoom Workplace Dark Mode */
+html[data-theme="dark"] body {
+  background: #131417;
+  color: #f3f4f6;
+}
+
+html[data-theme="dark"] .bg-\[\#ECEFF3\] {
+  background-color: #131417 !important;
+}
+
+html[data-theme="dark"] .bg-\[\#DDE2E8\] {
+  background-color: #25272d !important;
+  color: #f3f4f6 !important;
+}
+
+html[data-theme="dark"] .bg-white {
+  background-color: #1c1d22 !important;
+}
+
+html[data-theme="dark"] .bg-slate-50,
+html[data-theme="dark"] .bg-slate-50\/50,
+html[data-theme="dark"] .bg-slate-100,
+html[data-theme="dark"] .bg-\[\#F7F9FA\] {
+  background-color: #24262c !important;
+}
+
+html[data-theme="dark"] .text-slate-900,
+html[data-theme="dark"] .text-slate-800 {
+  color: #f3f4f6 !important;
+}
+
+html[data-theme="dark"] .text-slate-700,
+html[data-theme="dark"] .text-slate-600 {
+  color: #cbd5e1 !important;
+}
+
+html[data-theme="dark"] .text-slate-500,
+html[data-theme="dark"] .text-slate-400 {
+  color: #94a3b8 !important;
+}
+
+html[data-theme="dark"] .border-slate-200,
+html[data-theme="dark"] .border-slate-200\/80,
+html[data-theme="dark"] .border-slate-200\/90,
+html[data-theme="dark"] .border-slate-100,
+html[data-theme="dark"] .border-slate-300 {
+  border-color: #2e3138 !important;
+}
+
+html[data-theme="dark"] input,
+html[data-theme="dark"] textarea,
+html[data-theme="dark"] select {
+  background-color: #25272d;
+  color: #f3f4f6;
+}
