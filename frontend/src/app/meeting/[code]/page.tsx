@@ -25,7 +25,25 @@ import ControlBar from "@/components/meeting/ControlBar";
 import SidePanel from "@/components/meeting/SidePanel";
 
 const ICE_CONFIG: RTCConfiguration = {
-  iceServers: [{ urls: "stun:stun.l.google.com:19302" }],
+  iceServers: [
+    { urls: "stun:stun.l.google.com:19302" },
+    { urls: "stun:stun1.l.google.com:19302" },
+    {
+      urls: "turn:openrelay.metered.ca:80",
+      username: "openrelayproject",
+      credential: "openrelayproject",
+    },
+    {
+      urls: "turn:openrelay.metered.ca:443",
+      username: "openrelayproject",
+      credential: "openrelayproject",
+    },
+    {
+      urls: "turns:openrelay.metered.ca:443",
+      username: "openrelayproject",
+      credential: "openrelayproject",
+    },
+  ],
 };
 
 interface FloatingReaction {
@@ -108,6 +126,7 @@ function MeetingRoomInner() {
 
   const wsRef = useRef<WebSocket | null>(null);
   const pcsRef = useRef<Record<string, RTCPeerConnection>>({});
+  const remoteStreamsRef = useRef<Record<string, MediaStream>>({});
   const pendingIceRef = useRef<Record<string, RTCIceCandidateInit[]>>({});
   const localStreamRef = useRef<MediaStream | null>(null);
   const screenStreamRef = useRef<MediaStream | null>(null);
@@ -207,6 +226,7 @@ function MeetingRoomInner() {
       delete pcsRef.current[peerId];
     }
     delete pendingIceRef.current[peerId];
+    delete remoteStreamsRef.current[peerId];
     setRemoteStreams((prev) => {
       if (!(peerId in prev)) return prev;
       const next = { ...prev };
@@ -226,6 +246,12 @@ function MeetingRoomInner() {
       if (stream) {
         stream.getTracks().forEach((track) => pc.addTrack(track, stream));
       }
+      if (!stream || stream.getAudioTracks().length === 0) {
+        pc.addTransceiver("audio", { direction: "recvonly" });
+      }
+      if (!stream || stream.getVideoTracks().length === 0) {
+        pc.addTransceiver("video", { direction: "recvonly" });
+      }
 
       // If screen sharing is active, replace the video sender track
       const screenTrack = screenStreamRef.current?.getVideoTracks()[0];
@@ -239,10 +265,22 @@ function MeetingRoomInner() {
       }
 
       pc.ontrack = (event) => {
-        const [remoteStream] = event.streams;
-        if (remoteStream) {
-          setRemoteStreams((prev) => ({ ...prev, [peerId]: remoteStream }));
+        const existing = remoteStreamsRef.current[peerId] || new MediaStream();
+        const incoming = event.streams[0];
+        if (incoming) {
+          incoming.getTracks().forEach((t) => {
+            if (!existing.getTracks().some((e) => e.id === t.id)) {
+              existing.addTrack(t);
+            }
+          });
+        } else if (!existing.getTracks().some((e) => e.id === event.track.id)) {
+          existing.addTrack(event.track);
         }
+        remoteStreamsRef.current[peerId] = existing;
+        setRemoteStreams((prev) => ({
+          ...prev,
+          [peerId]: new MediaStream(existing.getTracks()),
+        }));
       };
 
       pc.onicecandidate = (event) => {
@@ -269,6 +307,8 @@ function MeetingRoomInner() {
       delete pcsRef.current[id];
     });
     pendingIceRef.current = {};
+    remoteStreamsRef.current = {};
+    setRemoteStreams({});
     localStreamRef.current?.getTracks().forEach((t) => t.stop());
     localStreamRef.current = null;
     screenStreamRef.current?.getTracks().forEach((t) => t.stop());

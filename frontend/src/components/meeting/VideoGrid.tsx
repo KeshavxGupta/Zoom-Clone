@@ -48,13 +48,16 @@ function VideoTile({
     (tile.isVideoOn || !!tile.isScreenSharing) &&
     tile.stream.getVideoTracks().some((t) => t.readyState === "live" && t.enabled);
 
+  const trackCount = tile.stream?.getTracks().length ?? 0;
+
   useEffect(() => {
     const el = videoRef.current;
-    if (!el) return;
+    if (!el || !tile.stream) return;
     if (el.srcObject !== tile.stream) {
       el.srcObject = tile.stream;
     }
-  }, [tile.stream, hasLiveVideo]);
+    el.play().catch(() => {});
+  }, [tile.stream, hasLiveVideo, trackCount]);
 
   return (
     <div
