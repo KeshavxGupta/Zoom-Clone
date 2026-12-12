@@ -7,6 +7,32 @@ export const WS_BASE =
   process.env.NEXT_PUBLIC_WS_URL?.replace(/\/$/, "") || "ws://localhost:8000";
 
 const TOKEN_KEY = "zoom_clone_token";
+const HOSTED_KEY = "zoom_clone_hosted_codes";
+
+export function markHostedMeeting(meetingCode: string): void {
+  if (typeof window === "undefined") return;
+  try {
+    const raw = localStorage.getItem(HOSTED_KEY);
+    const list: string[] = raw ? JSON.parse(raw) : [];
+    if (!list.includes(meetingCode)) {
+      list.push(meetingCode);
+      localStorage.setItem(HOSTED_KEY, JSON.stringify(list.slice(-50)));
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function isHostedMeeting(meetingCode: string): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    const raw = localStorage.getItem(HOSTED_KEY);
+    const list: string[] = raw ? JSON.parse(raw) : [];
+    return list.includes(meetingCode);
+  } catch {
+    return false;
+  }
+}
 
 export function getStoredToken(): string | null {
   if (typeof window === "undefined") return null;

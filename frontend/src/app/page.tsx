@@ -30,7 +30,12 @@ import AuthModal from "@/components/AuthModal";
 import CalendarPopover from "@/components/CalendarPopover";
 import SettingsModal from "@/components/SettingsModal";
 import { useAuth } from "@/context/AuthContext";
-import { formatMeetingCode, getInviteUrl, meetingsApi } from "@/lib/api";
+import {
+  formatMeetingCode,
+  getInviteUrl,
+  markHostedMeeting,
+  meetingsApi,
+} from "@/lib/api";
 import { Meeting } from "@/lib/types";
 
 function toDateKey(d: Date): string {
@@ -173,6 +178,7 @@ export default function DashboardPage() {
     setCreating(true);
     try {
       const m = await meetingsApi.instant(`${user?.name || "My"}'s Instant Meeting`);
+      markHostedMeeting(m.meeting_code);
       router.push(
         `/meeting/${m.meeting_code}?name=${encodeURIComponent(
           user?.name || "Host"
@@ -186,6 +192,9 @@ export default function DashboardPage() {
   const handleStartOrJoin = async (m: Meeting) => {
     if (m.status === "scheduled") {
       await meetingsApi.start(m.meeting_code).catch(() => {});
+    }
+    if (!user || user.id === m.host_id) {
+      markHostedMeeting(m.meeting_code);
     }
     router.push(
       `/meeting/${m.meeting_code}?name=${encodeURIComponent(user?.name || "Host")}&joined=1`

@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { Check, Copy, X } from "lucide-react";
-import { formatMeetingCode, getInviteUrl, meetingsApi } from "@/lib/api";
+import { formatMeetingCode, getInviteUrl, markHostedMeeting, meetingsApi } from "@/lib/api";
 import { Meeting } from "@/lib/types";
 
 interface ScheduleModalProps {
@@ -59,6 +59,7 @@ export default function ScheduleModal({ open, onClose, onScheduled }: ScheduleMo
         scheduled_at: new Date(scheduledAt).toISOString(),
         duration_minutes: durationMinutes,
       });
+      markHostedMeeting(meeting.meeting_code);
       setCreated(meeting);
       onScheduled(meeting);
     } catch (err) {

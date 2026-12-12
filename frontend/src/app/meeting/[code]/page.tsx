@@ -15,6 +15,7 @@ import { useAuth } from "@/context/AuthContext";
 import {
   formatMeetingCode,
   getInviteUrl,
+  isHostedMeeting,
   meetingsApi,
   WS_BASE,
 } from "@/lib/api";
@@ -313,7 +314,12 @@ function MeetingRoomInner() {
         muted: String(initialMuted),
         video: String(initialVideo),
       });
-      if (token) qs.set("token", token);
+      const canActAsHost =
+        Boolean(token) &&
+        ((user && user.id !== 1) || isHostedMeeting(meeting.meeting_code));
+      if (canActAsHost && token) {
+        qs.set("token", token);
+      }
 
       const ws = new WebSocket(`${WS_BASE}/ws/meetings/${code}?${qs.toString()}`);
       wsRef.current = ws;
