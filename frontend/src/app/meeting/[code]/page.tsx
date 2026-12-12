@@ -24,28 +24,43 @@ import VideoGrid from "@/components/meeting/VideoGrid";
 import ControlBar from "@/components/meeting/ControlBar";
 import SidePanel from "@/components/meeting/SidePanel";
 
-const ICE_CONFIG: RTCConfiguration = {
-  iceCandidatePoolSize: 4,
-  iceServers: [
-    { urls: "stun:stun.l.google.com:19302" },
-    { urls: "stun:stun1.l.google.com:19302" },
-    {
-      urls: "turn:openrelay.metered.ca:80",
-      username: "openrelayproject",
-      credential: "openrelayproject",
-    },
-    {
-      urls: "turn:openrelay.metered.ca:443",
-      username: "openrelayproject",
-      credential: "openrelayproject",
-    },
-    {
-      urls: "turns:openrelay.metered.ca:443",
-      username: "openrelayproject",
-      credential: "openrelayproject",
-    },
-  ],
-};
+const DEFAULT_ICE_SERVERS: RTCIceServer[] = [
+  { urls: "stun:stun.l.google.com:19302" },
+  { urls: "stun:stun1.l.google.com:19302" },
+  {
+    urls: "turn:openrelay.metered.ca:80",
+    username: "openrelayproject",
+    credential: "openrelayproject",
+  },
+  {
+    urls: "turn:openrelay.metered.ca:443",
+    username: "openrelayproject",
+    credential: "openrelayproject",
+  },
+  {
+    urls: "turns:openrelay.metered.ca:443",
+    username: "openrelayproject",
+    credential: "openrelayproject",
+  },
+];
+
+async function loadIceConfig(): Promise<RTCConfiguration> {
+  const turnUrl = process.env.NEXT_PUBLIC_METERED_TURN_URL;
+  if (turnUrl) {
+    try {
+      const res = await fetch(turnUrl);
+      if (res.ok) {
+        const servers = (await res.json()) as RTCIceServer[];
+        if (Array.isArray(servers) && servers.length > 0) {
+          return { iceCandidatePoolSize: 4, iceServers: servers };
+        }
+      }
+    } catch {
+      // Fall back to default STUN/TURN servers
+    }
+  }
+  return { iceCandidatePoolSize: 4, iceServers: DEFAULT_ICE_SERVERS };
+}
 
 interface FloatingReaction {
   id: string;
@@ -127,6 +142,10 @@ function MeetingRoomInner() {
 
   const wsRef = useRef<WebSocket | null>(null);
   const pcsRef = useRef<Record<string, RTCPeerConnection>>({});
+  const iceConfigRef = useRef<RTCConfiguration>({
+    iceCandidatePoolSize: 4,
+    iceServers: DEFAULT_ICE_SERVERS,
+  });
   const remoteStreamsRef = useRef<Record<string, MediaStream>>({});
   const pendingIceRef = useRef<Record<string, RTCIceCandidateInit[]>>({});
   const localStreamRef = useRef<MediaStream | null>(null);
@@ -240,7 +259,7 @@ function MeetingRoomInner() {
     (peerId: string) => {
       if (pcsRef.current[peerId]) return pcsRef.current[peerId];
 
-      const pc = new RTCPeerConnection(ICE_CONFIG);
+      const pc = new RTCPeerConnection(iceConfigRef.current);
       pcsRef.current[peerId] = pc;
 
       const stream = localStreamRef.current;
@@ -332,6 +351,7 @@ function MeetingRoomInner() {
     let active = true;
 
     (async () => {
+      iceConfigRef.current = await loadIceConfig();
       const { stream, hasAudio, hasVideo } = await acquireMedia(true, true);
       if (!active) {
         stream?.getTracks().forEach((t) => t.stop());
