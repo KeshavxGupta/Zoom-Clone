@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { MicOff, Monitor, Shield } from "lucide-react";
 import { RoomPeer } from "@/lib/types";
 
@@ -42,6 +42,7 @@ function VideoTile({
   compact?: boolean;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const [hasFrame, setHasFrame] = useState(false);
 
   const hasLiveVideo =
     !!tile.stream &&
@@ -51,6 +52,12 @@ function VideoTile({
   const trackCount = tile.stream?.getTracks().length ?? 0;
 
   useEffect(() => {
+    if (!hasLiveVideo) {
+      setHasFrame(false);
+    }
+  }, [hasLiveVideo]);
+
+  useEffect(() => {
     const el = videoRef.current;
     if (!el || !tile.stream) return;
     if (el.srcObject !== tile.stream) {
@@ -58,6 +65,8 @@ function VideoTile({
     }
     el.play().catch(() => {});
   }, [tile.stream, hasLiveVideo, trackCount]);
+
+  const showVideo = hasLiveVideo && hasFrame;
 
   return (
     <div
@@ -71,15 +80,25 @@ function VideoTile({
           autoPlay
           playsInline
           muted={tile.isLocal}
+          onLoadedData={() => {
+            if (videoRef.current && videoRef.current.videoWidth > 0) {
+              setHasFrame(true);
+            }
+          }}
+          onPlaying={() => {
+            if (videoRef.current && videoRef.current.videoWidth > 0) {
+              setHasFrame(true);
+            }
+          }}
           className={`h-full w-full ${
             tile.isScreenSharing ? "object-contain bg-black" : "object-cover"
           } ${tile.isLocal && !tile.isScreenSharing ? "-scale-x-100" : ""} ${
-            hasLiveVideo ? "block" : "hidden"
+            showVideo ? "block" : "hidden"
           }`}
         />
       )}
 
-      {!hasLiveVideo && (
+      {!showVideo && (
         <div
           className={`flex items-center justify-center rounded-full bg-[#0B5CFF]/20 border border-[#0B5CFF]/40 font-semibold text-white select-none ${
             compact ? "h-12 w-12 text-base" : "h-20 w-20 text-2xl"

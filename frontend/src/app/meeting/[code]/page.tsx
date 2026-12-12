@@ -25,6 +25,7 @@ import ControlBar from "@/components/meeting/ControlBar";
 import SidePanel from "@/components/meeting/SidePanel";
 
 const ICE_CONFIG: RTCConfiguration = {
+  iceCandidatePoolSize: 4,
   iceServers: [
     { urls: "stun:stun.l.google.com:19302" },
     { urls: "stun:stun1.l.google.com:19302" },
@@ -293,6 +294,12 @@ function MeetingRoomInner() {
               payload: event.candidate.toJSON(),
             })
           );
+        }
+      };
+
+      pc.oniceconnectionstatechange = () => {
+        if (pc.iceConnectionState === "failed") {
+          pc.restartIce();
         }
       };
 
@@ -710,8 +717,11 @@ function MeetingRoomInner() {
           </div>
 
           <form
-            onSubmit={(e) => {
+            onSubmit={async (e) => {
               e.preventDefault();
+              lobbyStream?.getTracks().forEach((t) => t.stop());
+              setLobbyStream(null);
+              await new Promise((r) => setTimeout(r, 150));
               setInRoom(true);
             }}
             className="space-y-3"
