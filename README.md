@@ -72,6 +72,32 @@ Open `http://localhost:3000`.
 
 ---
 
+## API Overview
+
+Interactive OpenAPI docs are available at `/docs` when FastAPI is running locally.
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| `GET` | `/health` | Check API health status |
+| `POST` | `/api/auth/signup` | Register a new user account |
+| `POST` | `/api/auth/login` | Sign in and receive a JWT |
+| `GET` | `/api/auth/me` | Get current user (falls back to default demo user) |
+| `GET` | `/api/auth/demo-token` | Issue JWT for the seeded default user |
+| `GET` | `/api/auth/users` | List available demo/registered users |
+| `GET` | `/api/meetings` | List meetings (supports `?status=` and `?q=` search) |
+| `POST` | `/api/meetings/instant` | Create an instant live meeting |
+| `POST` | `/api/meetings/schedule` | Schedule a future meeting |
+| `POST` | `/api/meetings/join` | Validate meeting ID/link and join as participant |
+| `GET` | `/api/meetings/{meeting_code}` | Fetch meeting details by 11-digit code |
+| `GET` | `/api/meetings/{meeting_code}/participants` | List meeting participants |
+| `GET` | `/api/meetings/{meeting_code}/messages` | Fetch persisted in-meeting chat messages |
+| `POST` | `/api/meetings/{meeting_code}/start` | Mark a scheduled meeting as live |
+| `POST` | `/api/meetings/{meeting_code}/end` | End a meeting (host only) |
+| `DELETE` | `/api/meetings/{meeting_code}` | Delete a meeting (host only) |
+| `WS` | `/ws/meetings/{meeting_code}` | WebRTC signaling, chat, reactions, and host controls |
+
+---
+
 ## Deployment (Vercel + Railway)
 
 1. **Backend on Railway**:
