@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { Calendar, LogOut, Plus, Search, Sparkles, User as UserIcon } from "lucide-react";
+import { Calendar, LogOut, Plus, RotateCcw, Search, User as UserIcon } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 
 interface NavbarProps {
@@ -140,7 +140,7 @@ export default function Navbar({
                 }}
                 className="w-full px-4 py-2 text-left text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-2"
               >
-                <Sparkles className="w-4 h-4 text-[#0B5CFF]" />
+                <RotateCcw className="w-4 h-4 text-[#0B5CFF]" />
                 Reset to Demo User
               </button>
               <button

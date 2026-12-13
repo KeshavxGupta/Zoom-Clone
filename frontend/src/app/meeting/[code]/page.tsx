@@ -129,6 +129,7 @@ function MeetingRoomInner() {
   const [banner, setBanner] = useState<string | null>(null);
 
   const [inRoom, setInRoom] = useState(paramJoined || Boolean(paramName));
+  const [joiningLobby, setJoiningLobby] = useState(false);
   const [displayName, setDisplayName] = useState(paramName || "");
   const [isMuted, setIsMuted] = useState(paramMuted);
   const [isVideoOn, setIsVideoOn] = useState(paramVideo);
@@ -175,8 +176,13 @@ function MeetingRoomInner() {
   }, [inRoom]);
 
   useEffect(() => {
-    if (!displayName && user?.name) {
-      setDisplayName(user.name);
+    if (!displayName) {
+      const remembered =
+        typeof window !== "undefined"
+          ? localStorage.getItem("zoom_clone_remembered_name")
+          : null;
+      if (remembered) setDisplayName(remembered);
+      else if (user?.name) setDisplayName(user.name);
     }
   }, [user?.name, displayName]);
 
@@ -783,6 +789,12 @@ function MeetingRoomInner() {
           <form
             onSubmit={async (e) => {
               e.preventDefault();
+              const finalName = displayName.trim();
+              if (!finalName || joiningLobby) return;
+              setJoiningLobby(true);
+              if (typeof window !== "undefined") {
+                localStorage.setItem("zoom_clone_remembered_name", finalName);
+              }
               lobbyStream?.getTracks().forEach((t) => t.stop());
               setLobbyStream(null);
               await new Promise((r) => setTimeout(r, 150));
